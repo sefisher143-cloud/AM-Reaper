@@ -1,0 +1,42 @@
+# Ziggy BQ16 Pro build — unofficial fork notes
+
+This branch (`phase-b`) is a **personal, unofficial, experimental build** derived
+from **Reaper v4.0.0** by **TheUnboundDeveloper** (upstream:
+`TheUnboundDeveloper/AM-Reaper`). It is not an official Reaper release, is not
+endorsed by or affiliated with the Reaper maintainer, and is not intended to be
+presented as such.
+
+All Reaper work, the patch series, tooling, documentation, and licensing remain
+credited to the Reaper project and its upstreams (Asuswrt-Merlin by Eric
+Sauvageau, ASUS, and the OpenWrt/Tomato/Broadcom GPL lineage). See `LICENSE`,
+`LICENSE.reaper`, and `THIRD-PARTY-NOTICES.md` for the governing terms. GPL v2
+applies to the GPL-covered portions; the complete corresponding source is this
+public repository (pinned base commit + `patches/` + `overlays/`).
+
+## What is different on this branch
+
+Three small additive patches on top of the upstream v4.0.0 series, scoped to my
+own Ziggy `BQ16_PRO` test unit:
+
+- `patches/1082-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
+  BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
+  standalone and does not auto-hunt AiMesh onboarding.
+- `patches/1083-version-Reaper_v4.0.0z.patch` — version tag `Reaper_v4.0.0z`
+  to distinguish this fork build from the unmodified `Reaper_v4.0.0` control.
+- `patches/1084-ziggy-bq16pro-ipv6-defaults.patch` — BQ16_PRO factory IPv6
+  defaults: Native DHCPv6 on, WAN prefix length blank (ISP-delegated), LAN
+  prefix length 64, DHCP-PD on, IPv6 DNS blank/auto.
+
+Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
+`fbc7afb6eabc28c6d385642206345d0df6005840`).
+
+## Status and caveats
+
+- Personal test firmware for a single ASUS ZenWiFi BQ16 Pro unit. **No
+  warranty**, use at your own risk; keep a recovery path ready.
+- Not published: no GitHub Release is created, no tag is pushed, and the
+  router update manifest is not modified. Builds are Actions artifacts only.
+- Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
+  repository and are licensed for genuine ASUS hardware only.
+- Any problem with this fork belongs to me, not the Reaper maintainer — please
+  do not report issues caused by these three patches upstream.
