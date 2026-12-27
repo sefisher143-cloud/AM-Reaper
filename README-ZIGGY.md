@@ -15,7 +15,7 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Three small additive patches on top of the upstream v4.0.0 series, scoped to my
+Four small additive patches on top of the upstream v4.0.0 series, scoped to my
 own Ziggy `BQ16_PRO` test unit:
 
 - `patches/1082-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
@@ -26,6 +26,8 @@ own Ziggy `BQ16_PRO` test unit:
 - `patches/1084-ziggy-bq16pro-ipv6-defaults.patch` — BQ16_PRO factory IPv6
   defaults: Native DHCPv6 on, WAN prefix length blank (ISP-delegated), LAN
   prefix length 64, DHCP-PD on, IPv6 DNS blank/auto.
+- `patches/1085-ziggy-bq16pro-captcha-off-default.patch` — BQ16_PRO factory
+  default `captcha_enable=0` so a factory reset comes up with login CAPTCHA off.
 
 Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 `fbc7afb6eabc28c6d385642206345d0df6005840`).
@@ -39,4 +41,4 @@ Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these three patches upstream.
+  do not report issues caused by these four patches upstream.
