@@ -1,0 +1,124 @@
+From 1e9d16e1c3f97ee73133d5042676e2fac0163505 Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy@localhost>
+Date: Sun, 27 Dec 2026 11:51:32 -0600
+Subject: [PATCH] ziggy: BQ16_PRO MLO defaults on 2.4+5+6GHz-1 with Smart
+ Connect off
+
+---
+ release/src/router/httpd/web.c            | 12 +++++++++++-
+ release/src/router/shared/defaults.c      | 22 +++++++++++++++++++++-
+ release/src/router/shared/wlif_utils_ax.c |  4 ++--
+ 3 files changed, 34 insertions(+), 4 deletions(-)
+
+diff --git a/release/src/router/httpd/web.c b/release/src/router/httpd/web.c
+index 0eda55e..5d3bc7e 100644
+--- a/release/src/router/httpd/web.c
++++ b/release/src/router/httpd/web.c
+@@ -20797,6 +20797,7 @@ do_reaper_wifisetup_cgi(char *url, FILE *stream)
+ 	char *ssid = get_cgi("ssid");
+ 	char *psk = get_cgi("psk");
+ 	char prefix[16], buf[16];
++	const char *sc_state;
+ 	int unit, n, len, i, blank = 1, n5 = 0, n6 = 0, selif = 0, why;
+ 
+ 	why = reaper_gate();
+@@ -20851,7 +20852,16 @@ do_reaper_wifisetup_cgi(char *url, FILE *stream)
+ 		nvram_pf_set(prefix, "closed", "0");
+ 		selif |= (1 << bit);
+ 	}
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO: Smart Connect/band steering stays off; the main network
++	 * is one MLO group across 2.4 + 5 + 6 GHz-1. Write 0 here explicitly
++	 * instead of relying on the MLO boot path to clear the stock 1. */
++	nvram_set("smart_connect_x", "0");
++	sc_state = "off";
++#else
+ 	nvram_set("smart_connect_x", "1");
++	sc_state = "on";
++#endif
+ 	snprintf(buf, sizeof(buf), "%d", selif);
+ 	nvram_set("smart_connect_selif_x", buf);
+ 	nvram_set("w_Setting", "1");
+@@ -20869,7 +20879,7 @@ do_reaper_wifisetup_cgi(char *url, FILE *stream)
+ 	sync_apgx_to_wlunit(NULL);
+ #endif
+ 	nvram_commit();
+-	logmessage("reaper", "wifisetup: network name and key set on %d radio(s), Smart Connect on (selif %d), x_Setting=1; reboot follows the password apply", n, selif);
++	logmessage("reaper", "wifisetup: network name and key set on %d radio(s), Smart Connect %s (selif %d), x_Setting=1; reboot follows the password apply", n, sc_state, selif);
+ 	websWrite(stream, "{\"ok\":1,\"radios\":%d,\"selif\":%d}", n, selif);
+ }
+ 
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index 4ee5cfd..57f0f6a 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -844,7 +844,13 @@ struct nvram_tuple router_defaults[] = {
+ //#if defined(RPBE58)
+ //	{ "mld0_ifnames", "wl1 wl2", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ //#else
++	/* Ziggy BQ16_PRO build: main MLO group spans 2.4 + 5 + 6 GHz-1;
++	 * 6 GHz-2 (wl2) stays out and its radio defaults off (wl2_radio=0). */
++#if defined(BQ16_PRO)
++	{ "mld0_ifnames", "wl1 wl0 wl3", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#else
+ 	{ "mld0_ifnames", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ //#endif
+ 	{ "mld1_ifnames", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "mld2_ifnames", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+@@ -854,7 +860,9 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "mld_enable", "0", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+ #if defined(RTCONFIG_MLO_BH_BAND)
+-#if defined(RTCONFIG_MLO_CONFIG_566)
++#if defined(BQ16_PRO)
++	{ "mlo_bh_band", "35", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#elif defined(RTCONFIG_MLO_CONFIG_566)
+ 	{ "mlo_bh_band", "98", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #elif defined(RTCONFIG_MLO_CONFIG_556)
+ 	{ "mlo_bh_band", "28", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+@@ -862,6 +870,13 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "mlo_bh_band", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+ #endif // RTCONFIG_MLO_BH_BAND
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO build: order matches mld0_ifnames (wl1 primary, then
++	 * wl0, wl3; wl2 excluded) and honours the 2.4 + 5 + 6 GHz-1 group. */
++	{ "wl_mlo_config", "1 0 -1 2", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++	{ "mlo_map", "wl1", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++	{ "mlo_config", "35", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ #endif //RTCONFIG_MLO
+ #if defined(RTCONFIG_SMARTHAUL)
+ 	{ "smart_haul_enable", "0", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+@@ -6506,7 +6521,12 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "wl2_psr_mbss", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_psr_mrpt", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_psta_inact", "600", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++	/* Ziggy BQ16_PRO build: 6 GHz-2 radio off by default. */
++#if defined(BQ16_PRO)
++	{ "wl2_radio", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#else
+ 	{ "wl2_radio", "1", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ 	{ "wl2_radio_date_x", "1111111", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_radio_pwrsave_enable", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_radio_pwrsave_level", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+diff --git a/release/src/router/shared/wlif_utils_ax.c b/release/src/router/shared/wlif_utils_ax.c
+index 97e941e..091f43d 100644
+--- a/release/src/router/shared/wlif_utils_ax.c
++++ b/release/src/router/shared/wlif_utils_ax.c
+@@ -5133,8 +5133,8 @@ void _set_wl_mlo_config_by_model(char *buf, int buf_size)
+ 			strlcpy(buf, "-1 1 0 2", buf_size);
+ 			break;
+ 		case MODEL_BQ16_PRO:
+-			// (5662) 5G + 6G_L + 6G_H
+-			strlcpy(buf, "1 0 2 -1", buf_size);
++			// Ziggy BQ16_PRO: 6G_L + 5G + 2.4G (6G_H wl2 stays out)
++			strlcpy(buf, "1 0 -1 2", buf_size);
+ 			break;
+ 		case MODEL_GTBE98_PRO:
+ 			// (5662) 5G + 6G_L + 2G
+-- 
+2.56.1
+
