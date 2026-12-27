@@ -28,9 +28,12 @@ own Ziggy `BQ16_PRO` test unit:
   prefix length 64, DHCP-PD on, IPv6 DNS blank/auto.
 - `patches/1085-ziggy-bq16pro-captcha-off-default.patch` — BQ16_PRO factory
   default `captcha_enable=0` so a factory reset comes up with login CAPTCHA off.
-- `patches/1086-ziggy-bq16pro-mlo-defaults-smart-connect-off.patch` — BQ16_PRO
-  factory MLO layout on 2.4 + 5 + 6 GHz-1 (6 GHz-2 radio off), one main network
-  across those three radios at first setup, Smart Connect/band steering off.
+- `patches/1086-ziggy-bq16pro-mlo-defaults.patch` — BQ16_PRO factory MLO
+  layout on 2.4 + 5 + 6 GHz-1 with 6 GHz-2 radio off (`mld0_ifnames`,
+  `mlo_bh_band`, `wl_mlo_config`, `mlo_map`, `mlo_config`, `wl2_radio`), one
+  main network across those three radios at first setup. Smart Connect is left
+  at its SDN-managed default (the boot path recomputes it for a multi-band
+  main network).
 
 Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 `fbc7afb6eabc28c6d385642206345d0df6005840`).

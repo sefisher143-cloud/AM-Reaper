@@ -1,53 +1,22 @@
-From 1e9d16e1c3f97ee73133d5042676e2fac0163505 Mon Sep 17 00:00:00 2001
+From de930e81dc06c1e8d8178a858e5fd3dded43aba2 Mon Sep 17 00:00:00 2001
 From: Ziggy Firmware <ziggy@localhost>
-Date: Sun, 27 Dec 2026 11:51:32 -0600
-Subject: [PATCH] ziggy: BQ16_PRO MLO defaults on 2.4+5+6GHz-1 with Smart
- Connect off
+Date: Sun, 27 Dec 2026 13:05:00 -0600
+Subject: [PATCH] ziggy: BQ16_PRO MLO defaults on 2.4+5+6GHz-1 with 6GHz-2 off
 
+Factory defaults for the primary MLO group on 2.4 + 5 + 6 GHz-1
+(wl1 wl0 wl3), matching the sorted wl_mlo_config order, and default
+6 GHz-2 (wl2) off.
+
+Smart Connect (smart_connect_x) is intentionally left at the stock
+SDN-managed default: closed-source cfg_server's
+update_fh_smart_connect_x recomputes it at boot from the multi-band
+MAINFH network, and rc only starts the band-steering/MLO daemons when
+it is on.
 ---
- release/src/router/httpd/web.c            | 12 +++++++++++-
  release/src/router/shared/defaults.c      | 22 +++++++++++++++++++++-
  release/src/router/shared/wlif_utils_ax.c |  4 ++--
- 3 files changed, 34 insertions(+), 4 deletions(-)
+ 2 files changed, 23 insertions(+), 3 deletions(-)
 
-diff --git a/release/src/router/httpd/web.c b/release/src/router/httpd/web.c
-index 0eda55e..5d3bc7e 100644
---- a/release/src/router/httpd/web.c
-+++ b/release/src/router/httpd/web.c
-@@ -20797,6 +20797,7 @@ do_reaper_wifisetup_cgi(char *url, FILE *stream)
- 	char *ssid = get_cgi("ssid");
- 	char *psk = get_cgi("psk");
- 	char prefix[16], buf[16];
-+	const char *sc_state;
- 	int unit, n, len, i, blank = 1, n5 = 0, n6 = 0, selif = 0, why;
- 
- 	why = reaper_gate();
-@@ -20851,7 +20852,16 @@ do_reaper_wifisetup_cgi(char *url, FILE *stream)
- 		nvram_pf_set(prefix, "closed", "0");
- 		selif |= (1 << bit);
- 	}
-+#if defined(BQ16_PRO)
-+	/* Ziggy BQ16_PRO: Smart Connect/band steering stays off; the main network
-+	 * is one MLO group across 2.4 + 5 + 6 GHz-1. Write 0 here explicitly
-+	 * instead of relying on the MLO boot path to clear the stock 1. */
-+	nvram_set("smart_connect_x", "0");
-+	sc_state = "off";
-+#else
- 	nvram_set("smart_connect_x", "1");
-+	sc_state = "on";
-+#endif
- 	snprintf(buf, sizeof(buf), "%d", selif);
- 	nvram_set("smart_connect_selif_x", buf);
- 	nvram_set("w_Setting", "1");
-@@ -20869,7 +20879,7 @@ do_reaper_wifisetup_cgi(char *url, FILE *stream)
- 	sync_apgx_to_wlunit(NULL);
- #endif
- 	nvram_commit();
--	logmessage("reaper", "wifisetup: network name and key set on %d radio(s), Smart Connect on (selif %d), x_Setting=1; reboot follows the password apply", n, selif);
-+	logmessage("reaper", "wifisetup: network name and key set on %d radio(s), Smart Connect %s (selif %d), x_Setting=1; reboot follows the password apply", n, sc_state, selif);
- 	websWrite(stream, "{\"ok\":1,\"radios\":%d,\"selif\":%d}", n, selif);
- }
- 
 diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
 index 4ee5cfd..57f0f6a 100644
 --- a/release/src/router/shared/defaults.c
