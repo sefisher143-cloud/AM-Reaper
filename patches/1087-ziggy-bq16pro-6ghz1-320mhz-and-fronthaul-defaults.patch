@@ -1,0 +1,89 @@
+From 40b5dd42c44c029a5f44ddb46100591c62fb441b Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy@localhost>
+Date: Sun, 27 Dec 2026 15:42:20 -0600
+Subject: [PATCH] ziggy: BQ16_PRO 6 GHz-1 320-1 and MLO Fronthaul defaults
+
+Factory defaults for the Ziggy BQ16_PRO build:
+
+- 6 GHz-1 (wl1) fixed 320 MHz on channel 37, range 320-1
+  (wl1_bw=6, wl1_chanspec=6g37/320-1). Range 320-2 falls back to
+  160 MHz on this radio, so 320-1 is needed for a 320 MHz link.
+- MLO Fronthaul for Clients off by default (apm_mlo=0), matching
+  the stock SDN default; per-network apmN_mlo rows start at 0 too.
+- Move the 6 GHz-2 radio-off default (wl2_radio=0) from patch
+  1086's EBG15/EBG19-only block, which is not compiled for
+  BQ16_PRO, into the active wl defaults so it takes effect.
+---
+ release/src/router/shared/defaults.c | 24 +++++++++++++++++++-----
+ 1 file changed, 19 insertions(+), 5 deletions(-)
+
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index 57f0f6a..3e2efcf 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -256,6 +256,10 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "wl_country_rev", "", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Regrev Code (default obtained from driver) */
+ #endif
+ 	{ "wl_radio", "1", CKN_STR1, CKN_TYPE_VIF, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Enable (1) or disable (0) radio */
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO build: 6 GHz-2 (wl2) radio off by default. */
++	{ "wl2_radio", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ 	{ "wl_closed", "0", CKN_STR1, CKN_TYPE_VIF, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Closed (hidden) network */
+ 	{ "wl_ap_isolate", "0", CKN_STR1, CKN_TYPE_VIF, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* AP isolate mode */
+ #if defined(HND_ROUTER)
+@@ -316,7 +320,12 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "wl_chanspec", "0", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Channel specification */
+ #if defined(BCM_BSD) || (defined(RTCONFIG_NOWL) && defined(RTCONFIG_AMAS))
+ 	{ "wl0_chanspec", "0", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO build: 6 GHz-1 fixed 320 MHz on channel 37, range 320-1 (320-2 falls back to 160 MHz). */
++	{ "wl1_chanspec", "6g37/320-1", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#else
+ 	{ "wl1_chanspec", "0", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ #if defined(RTCONFIG_HAS_5G_2) || defined(RTCONFIG_HAS_6G_2) || defined(RTCONFIG_HAS_6G)
+ 	{ "wl2_chanspec", "0", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+@@ -716,7 +725,12 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "wl_bw", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* 0/1/2/3 auto/20/40/80MHz */
+ #ifdef BCM_BSD
+ 	{ "wl0_bw", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },        /* 0/1/2/3 auto/20/40/80MHz */
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO build: 6 GHz-1 fixed 320 MHz (CKN_STR1 value 6) matching wl1_chanspec 6g37/320-1. */
++	{ "wl1_bw", "6", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },        /* 320MHz */
++#else
+ 	{ "wl1_bw", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },        /* 0/1/2/3 auto/20/40/80MHz */
++#endif
+ #if defined(RTCONFIG_HAS_5G_2) || defined(RTCONFIG_HAS_6G_2) || defined(RTCONFIG_HAS_6G)
+ 	{ "wl2_bw", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },        /* 0/1/2/3 auto/20/40/80MHz */
+ #endif
+@@ -823,7 +837,12 @@ struct nvram_tuple router_defaults[] = {
+     { "apm_maclist", "", CKN_STR2048, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+     { "apm_iot_max_cmpt", "", CKN_STR64, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+     { "apm_dut_list", "", CKN_STR1024, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#if defined(BQ16_PRO)
++    /* Ziggy BQ16_PRO build: MLO Fronthaul for Clients off by default (apm_mlo=0; per-network apmN_mlo rows start at 0 too). */
++    { "apm_mlo", "0", CKN_STR1024, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#else
+     { "apm_mlo", "0", CKN_STR1024, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ 	{ "apm_disabled", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	
+ #ifdef RTCONFIG_WIFI7
+ 	{ "apm_11be", "1", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+@@ -6521,12 +6540,7 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "wl2_psr_mbss", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_psr_mrpt", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_psta_inact", "600", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+-	/* Ziggy BQ16_PRO build: 6 GHz-2 radio off by default. */
+-#if defined(BQ16_PRO)
+-	{ "wl2_radio", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+-#else
+ 	{ "wl2_radio", "1", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+-#endif
+ 	{ "wl2_radio_date_x", "1111111", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_radio_pwrsave_enable", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "wl2_radio_pwrsave_level", "0", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+-- 
+2.56.1
+
