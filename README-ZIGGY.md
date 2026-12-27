@@ -15,7 +15,7 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Five small additive patches on top of the upstream v4.0.0 series, scoped to my
+Six small additive patches on top of the upstream v4.0.0 series, scoped to my
 own Ziggy `BQ16_PRO` test unit:
 
 - `patches/1082-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
@@ -30,10 +30,15 @@ own Ziggy `BQ16_PRO` test unit:
   default `captcha_enable=0` so a factory reset comes up with login CAPTCHA off.
 - `patches/1086-ziggy-bq16pro-mlo-defaults.patch` — BQ16_PRO factory MLO
   layout on 2.4 + 5 + 6 GHz-1 with 6 GHz-2 radio off (`mld0_ifnames`,
-  `mlo_bh_band`, `wl_mlo_config`, `mlo_map`, `mlo_config`, `wl2_radio`), one
-  main network across those three radios at first setup. Smart Connect is left
-  at its SDN-managed default (the boot path recomputes it for a multi-band
-  main network).
+  `mlo_bh_band`, `wl_mlo_config`, `mlo_map`, `mlo_config`), one main network
+  across those three radios at first setup. Smart Connect is left at its
+  SDN-managed default (the boot path recomputes it for a multi-band main
+  network).
+- `patches/1087-ziggy-bq16pro-6ghz1-320mhz-and-fronthaul-defaults.patch` —
+  BQ16_PRO factory radio defaults: 6 GHz-1 fixed 320 MHz on channel 37,
+  range 320-1 (`wl1_bw=6`, `wl1_chanspec=6g37/320-1`), MLO Fronthaul for
+  Clients off (`apm_mlo=0`), and active `wl2_radio=0` (moved out of patch
+  1086's EBG15/EBG19-only block, which is not compiled for BQ16_PRO).
 
 Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 `fbc7afb6eabc28c6d385642206345d0df6005840`).
@@ -47,4 +52,4 @@ Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these five patches upstream.
+  do not report issues caused by these six patches upstream.
