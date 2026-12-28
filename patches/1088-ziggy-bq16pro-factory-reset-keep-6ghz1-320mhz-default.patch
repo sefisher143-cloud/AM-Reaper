@@ -12,12 +12,13 @@ internal wlconf() call can zero wl1 too.
 
 On the factory-reset first-boot pass (restore_defaults), wrap the internal
 wlconf() calls in rc/lan.c (start_lan and start_lan_wl) so the known
-6g37/320-1 default is temporarily held out of wl_check_chanspec() for every
-radio's early internal call, leaving wl1_bw=6 for generate_wl_para() to
-compute wl1_bw_cap=31; the default chanspec is restored immediately after
-each call and reaches the external wlconf start. Only BQ16_PRO, only the
-factory-reset pass, and only the exact 6g37/320-1 default are affected;
-Auto (0) and any other value keep the normal validation path.
+6g37/320-1 default is held out of other radios' calls to
+wl_check_chanspec(), while wl1's own internal call validates and applies
+it. The default is restored immediately after each call, leaving wl1_bw=6
+for generate_wl_para() to compute wl1_bw_cap=31 and reaches the external
+wlconf start. Only BQ16_PRO, only the factory-reset pass, and only the exact
+6g37/320-1 default are affected; Auto (0) and any other value keep the
+normal validation path.
 ---
  release/src/router/rc/init.c | 11 +++++++++++
  release/src/router/rc/lan.c  | 40 +++++++++++++++++++++++++++++++++++++---
@@ -60,7 +61,7 @@ index fd5375b..392aec7 100644
  				/* add here since tweak wireless-related flow */
  				/* RT-AC87U#818, RT-AC87U#819 */
 diff --git a/release/src/router/rc/lan.c b/release/src/router/rc/lan.c
-index c10ee99..f5f9e52 100644
+index c10ee99..0e8451d 100644
 --- a/release/src/router/rc/lan.c
 +++ b/release/src/router/rc/lan.c
 @@ -110,6 +110,40 @@ const int ifup_vap =
@@ -70,14 +71,13 @@ index c10ee99..f5f9e52 100644
 +#if defined(BQ16_PRO)
 +extern int reaper_bq16_wl1_default_g;
 +
-+/* Ziggy BQ16_PRO build: on a factory-reset first boot the driver has not yet
-+ * been configured with its 6 GHz-1 320 MHz parameters when the internal
-+ * wlconf() runs. Each internal wlconf() calls wl_check_chanspec(), which
-+ * walks every radio in wl_ifnames (not just the unit being configured), so
-+ * its chanspecs list lacks 6g37/320-1 and it zeroes wl1_chanspec and wl1_bw.
-+ * Keep the fixed factory default out of that early check for every radio's
-+ * internal wlconf() call so it survives to the external wlconf start that
-+ * applies it. Auto (0) and other values take the normal path. */
++/* Ziggy BQ16_PRO build: on a factory-reset first boot each internal wlconf()
++ * calls wl_check_chanspec(), which walks every radio in wl_ifnames and
++ * validates its NVRAM chanspec against the driver. A later radio's call can
++ * zero wl1_chanspec/wl1_bw before the 6 GHz-1 radio has applied its 320 MHz
++ * default. Let wl1's own internal call see the default so it validates and
++ * applies it, but keep the fixed factory default out of every other radio's
++ * early call. Auto (0) and other values take the normal path. */
 +static int
 +reaper_bq16_wlconf(char *ifname, int unit, int subunit)
 +{
@@ -85,6 +85,7 @@ index c10ee99..f5f9e52 100644
 +	int ret;
 +
 +	if (reaper_bq16_wl1_default_g && subunit < 0 &&
++	    !(unit == 1 && ifname && !strcmp(ifname, "wl1")) &&
 +	    !strcmp(nvram_safe_get("wl1_chanspec"), "6g37/320-1")) {
 +		nvram_set("wl1_chanspec", "0");
 +		hide = 1;
@@ -131,5 +132,3 @@ index c10ee99..f5f9e52 100644
  					snprintf(mode, sizeof(mode), "%s", nvram_safe_get(wl_nvname("mode", unit, subunit)));
  
  					if (strcmp(mode, "wet") == 0) {
--- 
-2.56.1
