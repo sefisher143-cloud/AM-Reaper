@@ -41,10 +41,13 @@ my own Ziggy `BQ16_PRO` test unit:
   1086's EBG15/EBG19-only block, which is not compiled for BQ16_PRO).
 - `patches/1088-ziggy-bq16pro-factory-reset-keep-6ghz1-320mhz-default.patch` —
   keep the fixed 6 GHz-1 default (`wl1_chanspec=6g37/320-1`, `wl1_bw=6`)
-  through the factory-reset first boot: the early internal `wlconf()` in
-  `rc` runs `wl_check_chanspec()` before the driver has its 6 GHz-1 320 MHz
-  parameters and otherwise zeroes the default to Auto. Guarded to BQ16_PRO's
-  `restore_defaults` pass and the exact `6g37/320-1` value.
+  through the factory-reset first boot: each early internal `wlconf()` in
+  `rc` runs `wl_check_chanspec()`, which scans all radios in `wl_ifnames`,
+  before the driver has its 6 GHz-1 320 MHz parameters and otherwise zeroes
+  the default to Auto. The guard holds the value out of every other radio's early
+  internal call while wl1's own call validates and applies it, guarded to
+  BQ16_PRO's `restore_defaults` pass and the exact
+  `6g37/320-1` value.
 
 Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 `fbc7afb6eabc28c6d385642206345d0df6005840`).
