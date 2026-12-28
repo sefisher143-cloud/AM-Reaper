@@ -15,8 +15,8 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Six small additive patches on top of the upstream v4.0.0 series, scoped to my
-own Ziggy `BQ16_PRO` test unit:
+Seven small additive patches on top of the upstream v4.0.0 series, scoped to
+my own Ziggy `BQ16_PRO` test unit:
 
 - `patches/1082-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
@@ -39,6 +39,12 @@ own Ziggy `BQ16_PRO` test unit:
   range 320-1 (`wl1_bw=6`, `wl1_chanspec=6g37/320-1`), MLO Fronthaul for
   Clients off (`apm_mlo=0`), and active `wl2_radio=0` (moved out of patch
   1086's EBG15/EBG19-only block, which is not compiled for BQ16_PRO).
+- `patches/1088-ziggy-bq16pro-factory-reset-keep-6ghz1-320mhz-default.patch` —
+  keep the fixed 6 GHz-1 default (`wl1_chanspec=6g37/320-1`, `wl1_bw=6`)
+  through the factory-reset first boot: the early internal `wlconf()` in
+  `rc` runs `wl_check_chanspec()` before the driver has its 6 GHz-1 320 MHz
+  parameters and otherwise zeroes the default to Auto. Guarded to BQ16_PRO's
+  `restore_defaults` pass and the exact `6g37/320-1` value.
 
 Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 `fbc7afb6eabc28c6d385642206345d0df6005840`).
@@ -52,4 +58,4 @@ Everything else is upstream Reaper v4.0.0 (`Uni-Main` pin
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these six patches upstream.
+  do not report issues caused by these seven patches upstream.
