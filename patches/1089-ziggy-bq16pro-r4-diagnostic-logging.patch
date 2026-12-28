@@ -1,0 +1,128 @@
+From 488cd158dac2f167051349ee82f5d3280869b8e5 Mon Sep 17 00:00:00 2001
+From: Ziggy <ziggy@localhost>
+Date: Mon, 28 Dec 2026 02:48:11 -0600
+Subject: [PATCH] ziggy: BQ16_PRO R4 diagnostic logging for 6 GHz-1 default
+
+---
+ release/src/router/rc/init.c | 19 +++++++++++++++++++
+ release/src/router/rc/lan.c  | 20 +++++++++++++++++++-
+ 2 files changed, 38 insertions(+), 1 deletion(-)
+
+diff --git a/release/src/router/rc/init.c b/release/src/router/rc/init.c
+index 392aec7..b2bfce3 100644
+--- a/release/src/router/rc/init.c
++++ b/release/src/router/rc/init.c
+@@ -3022,6 +3022,11 @@ restore_defaults(void)
+ #if defined(RTCONFIG_SOC_IPQ8074) || defined(RTCONFIG_SOC_IPQ60XX) || defined(TUFAX4200) || defined(TUFAX6000)
+ 	/* Keep below statment at end of restore_defaults(). */
+ 	post_restore_defaults();
++#endif
++#if defined(BQ16_PRO)
++	logmessage("reaper_bq16", "restore_defaults end ret=%d flag=%d chanspec=%s bw=%s",
++	    restore_defaults, reaper_bq16_wl1_default_g,
++	    nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ #endif
+ 	return restore_defaults;
+ }
+@@ -26342,8 +26347,12 @@ def_boot_reinit:
+ 	{
+ 		def_boot = 1;
+ 		init_nvram();	//refill nvram parameters after restore	
++		logmessage("reaper_bq16", "post-restore init_nvram flag=%d chanspec=%s bw=%s",
++		    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 	}
+ 	init_nvram2();
++	logmessage("reaper_bq16", "after init_nvram2 flag=%d chanspec=%s bw=%s",
++	    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ #ifdef RPAX56
+ 	if(def_boot) {
+ 		reset_psr_hwaddr();
+@@ -27357,7 +27366,11 @@ logmessage("ATE", "boot/continue fail= %d/%d\n", nvram_get_int("Ate_boot_fail"),
+ 			update_11ax_config();
+ #endif
+ 
++			logmessage("reaper_bq16", "before start_lan flag=%d chanspec=%s bw=%s",
++			    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 			start_lan();
++			logmessage("reaper_bq16", "after start_lan flag=%d chanspec=%s bw=%s",
++			    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ #if defined(CONFIG_BCMWL5) && defined(RTCONFIG_DHDAP)
+ 			if (!restore_defaults_g) {
+ 				start_wl();
+@@ -27417,11 +27430,17 @@ logmessage("ATE", "boot/continue fail= %d/%d\n", nvram_get_int("Ate_boot_fail"),
+ 			}
+ 			if (restore_defaults_g)
+ 			{
++				logmessage("reaper_bq16", "before restart_wireless flag=%d chanspec=%s bw=%s",
++				    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 				restore_defaults_g = 0;
+ 				restart_wireless();
++				logmessage("reaper_bq16", "after restart_wireless flag=%d chanspec=%s bw=%s",
++				    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ #if defined(BQ16_PRO)
+ 				reaper_bq16_wl1_default_g = 0;
+ #endif
++				logmessage("reaper_bq16", "after flag clear flag=%d chanspec=%s bw=%s",
++				    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ #ifdef RTCONFIG_QTN
+ 				/* add here since tweak wireless-related flow */
+ 				/* RT-AC87U#818, RT-AC87U#819 */
+diff --git a/release/src/router/rc/lan.c b/release/src/router/rc/lan.c
+index bd3850f..6b0312a 100644
+--- a/release/src/router/rc/lan.c
++++ b/release/src/router/rc/lan.c
+@@ -125,17 +125,29 @@ reaper_bq16_wlconf(char *ifname, int unit, int subunit)
+ 	int hide = 0;
+ 	int ret;
+ 
++	logmessage("reaper_bq16", "wlconf enter if=%s unit=%d sub=%d flag=%d chanspec=%s bw=%s",
++	    ifname ? ifname : "(null)", unit, subunit, reaper_bq16_wl1_default_g,
++	    nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
++
+ 	if (reaper_bq16_wl1_default_g && subunit < 0 && unit == 1 &&
+ 	    ifname && !strcmp(ifname, "wl1") &&
+ 	    !strcmp(nvram_safe_get("wl1_chanspec"), "6g37/320-1")) {
+ 		nvram_set("wl1_chanspec", "0");
+ 		hide = 1;
++		logmessage("reaper_bq16", "wlconf hidden if=%s chanspec=%s bw=%s",
++		    ifname, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 	}
+ 
+ 	ret = wlconf(ifname, unit, subunit);
++	logmessage("reaper_bq16", "wlconf returned if=%s ret=%d chanspec=%s bw=%s",
++	    ifname ? ifname : "(null)", ret,
++	    nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 
+-	if (hide)
++	if (hide) {
+ 		nvram_set("wl1_chanspec", "6g37/320-1");
++		logmessage("reaper_bq16", "wlconf restored if=%s chanspec=%s bw=%s",
++		    ifname, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
++	}
+ 
+ 	return ret;
+ }
+@@ -7402,6 +7414,8 @@ void restart_wireless(void)
+ 	if (!nvram_get_int("wps_reset")) {
+ 		init_nvram();	// init nvram lan_ifnames
+ 		wl_defaults();	// init nvram wlx_ifnames & lan_ifnames
++		logmessage("reaper_bq16", "restart_wireless after wl_defaults flag=%d chanspec=%s bw=%s",
++		    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 	} else {
+ 		nvram_unset("wps_reset");
+ 		wl_defaults_wps();
+@@ -7451,7 +7465,11 @@ void restart_wireless(void)
+ #ifdef RTCONFIG_PORT_BASED_VLAN
+ 	set_port_based_vlan_config(NULL);
+ #endif
++	logmessage("reaper_bq16", "restart_wireless before start_lan_wl flag=%d chanspec=%s bw=%s",
++	    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ 	start_lan_wl();
++	logmessage("reaper_bq16", "restart_wireless after start_lan_wl flag=%d chanspec=%s bw=%s",
++	    reaper_bq16_wl1_default_g, nvram_safe_get("wl1_chanspec"), nvram_safe_get("wl1_bw"));
+ #if defined(CONFIG_BCMWL5) && defined(RTCONFIG_DHDAP)
+ 	restart_wl();
+ 	lanaccess_wl();
+-- 
+2.56.1
+
