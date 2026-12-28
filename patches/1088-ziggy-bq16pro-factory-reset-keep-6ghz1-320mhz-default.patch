@@ -7,19 +7,21 @@ Factory reset on the BQ16_PRO first boot zeroed wl1_chanspec and wl1_bw:
 the internal wlconf() in rc/broadcom.o runs wl_check_chanspec() before the
 driver has applied the 6 GHz-1 320 MHz parameters, so its chanspecs list
 does not yet include 6g37/320-1 and the default is downgraded to Auto.
+wl_check_chanspec() scans all radios in wl_ifnames, so a later radio's
+internal wlconf() call can zero wl1 too.
 
 On the factory-reset first-boot pass (restore_defaults), wrap the internal
 wlconf() calls in rc/lan.c (start_lan and start_lan_wl) so the known
-6g37/320-1 default is temporarily held out of wl_check_chanspec(), leaving
-wl1_bw=6 for generate_wl_para() to compute wl1_bw_cap=31; the default
-chanspec is restored immediately after each call and reaches the external
-wlconf start. Only BQ16_PRO, only the factory-reset pass, and only the exact
-6g37/320-1 default are affected; Auto (0) and any other value keep the
-normal validation path.
+6g37/320-1 default is temporarily held out of wl_check_chanspec() for every
+radio's early internal call, leaving wl1_bw=6 for generate_wl_para() to
+compute wl1_bw_cap=31; the default chanspec is restored immediately after
+each call and reaches the external wlconf start. Only BQ16_PRO, only the
+factory-reset pass, and only the exact 6g37/320-1 default are affected;
+Auto (0) and any other value keep the normal validation path.
 ---
-  release/src/router/rc/init.c | 11 +++++++++++
-  release/src/router/rc/lan.c  | 39 ++++++++++++++++++++++++++++++++++++---
-  2 files changed, 47 insertions(+), 3 deletions(-)
+ release/src/router/rc/init.c | 11 +++++++++++
+ release/src/router/rc/lan.c  | 40 +++++++++++++++++++++++++++++++++++++---
+ 2 files changed, 48 insertions(+), 3 deletions(-)
 
 diff --git a/release/src/router/rc/init.c b/release/src/router/rc/init.c
 index fd5375b..392aec7 100644
@@ -58,10 +60,10 @@ index fd5375b..392aec7 100644
  				/* add here since tweak wireless-related flow */
  				/* RT-AC87U#818, RT-AC87U#819 */
 diff --git a/release/src/router/rc/lan.c b/release/src/router/rc/lan.c
-index c10ee99..bd3850f 100644
+index c10ee99..f5f9e52 100644
 --- a/release/src/router/rc/lan.c
 +++ b/release/src/router/rc/lan.c
-@@ -110,6 +110,39 @@ const int ifup_vap =
+@@ -110,6 +110,40 @@ const int ifup_vap =
  
  static time_t s_last_lan_port_stopped_ts = 0;
  
@@ -70,18 +72,19 @@ index c10ee99..bd3850f 100644
 +
 +/* Ziggy BQ16_PRO build: on a factory-reset first boot the driver has not yet
 + * been configured with its 6 GHz-1 320 MHz parameters when the internal
-+ * wlconf() runs, so its chanspecs list lacks 6g37/320-1 and
-+ * wl_check_chanspec() zeroes wl1_chanspec and wl1_bw. Keep the fixed factory
-+ * default out of that early check so it survives to the external wlconf start
-+ * that applies it. Auto (0) and other values take the normal path. */
++ * wlconf() runs. Each internal wlconf() calls wl_check_chanspec(), which
++ * walks every radio in wl_ifnames (not just the unit being configured), so
++ * its chanspecs list lacks 6g37/320-1 and it zeroes wl1_chanspec and wl1_bw.
++ * Keep the fixed factory default out of that early check for every radio's
++ * internal wlconf() call so it survives to the external wlconf start that
++ * applies it. Auto (0) and other values take the normal path. */
 +static int
 +reaper_bq16_wlconf(char *ifname, int unit, int subunit)
 +{
 +	int hide = 0;
 +	int ret;
 +
-+	if (reaper_bq16_wl1_default_g && subunit < 0 && unit == 1 &&
-+	    ifname && !strcmp(ifname, "wl1") &&
++	if (reaper_bq16_wl1_default_g && subunit < 0 &&
 +	    !strcmp(nvram_safe_get("wl1_chanspec"), "6g37/320-1")) {
 +		nvram_set("wl1_chanspec", "0");
 +		hide = 1;
@@ -101,7 +104,7 @@ index c10ee99..bd3850f 100644
  void update_lan_state(int state, int reason)
  {
  	char prefix[32];
-@@ -2617,7 +2650,7 @@ void start_lan(void)
+@@ -2617,7 +2651,7 @@ void start_lan(void)
  					}
  				}
  #ifdef CONFIG_BCMWL5
@@ -110,7 +113,7 @@ index c10ee99..bd3850f 100644
  					snprintf(mode, sizeof(mode), "%s", nvram_safe_get(wl_nvname("mode", unit, subunit)));
  
  					if (strcmp(mode, "wet") == 0) {
-@@ -2939,7 +2972,7 @@ gmac3_no_swbr:
+@@ -2939,7 +2973,7 @@ gmac3_no_swbr:
  	else if (*lan_ifname) {
  		ifconfig(lan_ifname, IFUP | IFF_ALLMULTI, NULL, NULL);
  #ifdef CONFIG_BCMWL5
@@ -119,7 +122,7 @@ index c10ee99..bd3850f 100644
  #endif
  	}
  	else {
-@@ -6239,7 +6272,7 @@ void start_lan_wl(void)
+@@ -6239,7 +6273,7 @@ void start_lan_wl(void)
  
  #ifdef CONFIG_BCMWL5
  				ether_atoe(get_lan_hwaddr(), (unsigned char *) ifr.ifr_hwaddr.sa_data);
@@ -130,4 +133,3 @@ index c10ee99..bd3850f 100644
  					if (strcmp(mode, "wet") == 0) {
 -- 
 2.56.1
-
