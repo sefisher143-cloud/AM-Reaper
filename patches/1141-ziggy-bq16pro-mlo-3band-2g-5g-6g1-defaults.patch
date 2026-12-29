@@ -1,0 +1,85 @@
+From 77bafbf4f9812197393e58d04f6907145e00d575 Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 22:09:30 -0600
+Subject: [PATCH 5/7] ziggy: BQ16_PRO pre-set the 3-band MLO group on 2.4 + 5 +
+ 6 GHz-1
+
+Factory defaults for the Ziggy BQ16_PRO build pre-set the MLO group to
+2.4 GHz + 5 GHz + 6 GHz-1 (wl3 + wl0 + wl1), leaving 6 GHz-2 (wl2) out:
+
+- mld0_ifnames=wl1 wl0 wl3
+- mlo_bh_band=35
+- wl_mlo_config=1 0 -1 2
+- mlo_map=wl1
+- mlo_config=35
+- wlif_utils_ax.c _set_wl_mlo_config_by_model() MODEL_BQ16_PRO rule
+  returns 1 0 -1 2 (was 1 0 2 -1 for 5G + 6G-1 + 6G-2)
+
+All gated #if defined(BQ16_PRO); other models keep stock 5+6-1+6-2.
+Channels and bandwidth stay at their stock Auto defaults.
+---
+ release/src/router/shared/defaults.c      | 17 ++++++++++++++++-
+ release/src/router/shared/wlif_utils_ax.c |  4 ++--
+ 2 files changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index 26a7ad0..fac7d48 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -844,7 +844,13 @@ struct nvram_tuple router_defaults[] = {
+ //#if defined(RPBE58)
+ //	{ "mld0_ifnames", "wl1 wl2", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ //#else
++	/* Ziggy BQ16_PRO build: main MLO group spans 2.4 + 5 + 6 GHz-1;
++	 * 6 GHz-2 (wl2) stays out and its radio defaults off (wl2_radio=0). */
++#if defined(BQ16_PRO)
++	{ "mld0_ifnames", "wl1 wl0 wl3", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#else
+ 	{ "mld0_ifnames", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ //#endif
+ 	{ "mld1_ifnames", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "mld2_ifnames", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+@@ -854,7 +860,9 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "mld_enable", "0", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+ #if defined(RTCONFIG_MLO_BH_BAND)
+-#if defined(RTCONFIG_MLO_CONFIG_566)
++#if defined(BQ16_PRO)
++	{ "mlo_bh_band", "35", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#elif defined(RTCONFIG_MLO_CONFIG_566)
+ 	{ "mlo_bh_band", "98", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #elif defined(RTCONFIG_MLO_CONFIG_556)
+ 	{ "mlo_bh_band", "28", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+@@ -862,6 +870,13 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "mlo_bh_band", "", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+ #endif // RTCONFIG_MLO_BH_BAND
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO build: order matches mld0_ifnames (wl1 primary, then
++	 * wl0, wl3; wl2 excluded) and honours the 2.4 + 5 + 6 GHz-1 group. */
++	{ "wl_mlo_config", "1 0 -1 2", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++	{ "mlo_map", "wl1", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++	{ "mlo_config", "35", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ #endif //RTCONFIG_MLO
+ #if defined(RTCONFIG_SMARTHAUL)
+ 	{ "smart_haul_enable", "0", CKN_STR32, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+diff --git a/release/src/router/shared/wlif_utils_ax.c b/release/src/router/shared/wlif_utils_ax.c
+index 97e941e..091f43d 100644
+--- a/release/src/router/shared/wlif_utils_ax.c
++++ b/release/src/router/shared/wlif_utils_ax.c
+@@ -5133,8 +5133,8 @@ void _set_wl_mlo_config_by_model(char *buf, int buf_size)
+ 			strlcpy(buf, "-1 1 0 2", buf_size);
+ 			break;
+ 		case MODEL_BQ16_PRO:
+-			// (5662) 5G + 6G_L + 6G_H
+-			strlcpy(buf, "1 0 2 -1", buf_size);
++			// Ziggy BQ16_PRO: 6G_L + 5G + 2.4G (6G_H wl2 stays out)
++			strlcpy(buf, "1 0 -1 2", buf_size);
+ 			break;
+ 		case MODEL_GTBE98_PRO:
+ 			// (5662) 5G + 6G_L + 2G
+-- 
+2.56.1
+

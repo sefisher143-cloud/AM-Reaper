@@ -1,0 +1,28 @@
+From 25db59127732f03bdc2bb73e2d3a48c66939dd71 Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:07:52 -0600
+Subject: [PATCH 3/7] ziggy: BQ16_PRO leave WAN IPv6 prefix length blank so the
+ ISP-delegated prefix is accepted
+
+Stock default was 56; the Ziggy BQ16_PRO build leaves ipv6_prefix_len_wan empty so the ISP-delegated prefix is accepted. Other models keep stock 56. No hardcoded ISP or DNS values.
+---
+ release/src/router/shared/defaults.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index ee32b17..ccdd87f 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -4623,7 +4623,12 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "ipv6_prefix_length", "64", CKN_STR3, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* The bit length of the prefix. Used by dhcp6c. For radvd */
+ 	{ "ipv6_dhcp_pd", "1", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Enable DHCP-PD (DHCP Prefix Delegation) by default */
+ 	{ "ipv6_rtr_addr", "", CKN_STR39, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* defaults to $ipv6_prefix::1 */
++	/* Ziggy BQ16_PRO: leave WAN prefix length blank so the ISP-delegated prefix is accepted. */
++#if defined(BQ16_PRO)
++	{ "ipv6_prefix_len_wan", "", CKN_STR3, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* used in ipv6_service other; blank = auto/ISP */
++#else
+ 	{ "ipv6_prefix_len_wan", "56", CKN_STR3, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* used in ipv6_service other; 56 = new routers ask for a /56 so each guest network gets a /64 (DHCP-PD size hint); the IPv6 page shows 64 for Static */
++#endif
+ 	{ "ipv6_ipaddr", "", CKN_STR39, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* used in ipv6_service other */
+ 	{ "ipv6_gateway", "", CKN_STR39, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* used in ipv6_service other */
+ 	{ "ipv6_radvd", "1", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Enable Router Advertisement (radvd) */
