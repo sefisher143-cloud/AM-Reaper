@@ -15,9 +15,9 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Four small additive Ziggy patches on top of the upstream v4.2.0c series,
+Seven small additive Ziggy patches on top of the upstream v4.2.0c series,
 scoped to the Ziggy `BQ16_PRO` units (`#if defined(BQ16_PRO)` in
-`release/src/router/shared/defaults.c`):
+`release/src/router/shared/defaults.c` and `wlif_utils_ax.c`):
 
 - `patches/1118-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
@@ -29,6 +29,17 @@ scoped to the Ziggy `BQ16_PRO` units (`#if defined(BQ16_PRO)` in
   ISP-delegated prefix is accepted.
 - `patches/1121-ziggy-bq16pro-captcha-off-default.patch` —
   BQ16_PRO login CAPTCHA off by default (`captcha_enable=0`).
+- `patches/1122-ziggy-bq16pro-mlo-3band-2g-5g-6g1-defaults.patch` —
+  BQ16_PRO MLO group pre-set to 2.4 + 5 + 6 GHz-1 (`mld0_ifnames="wl1 wl0 wl3"`,
+  `mlo_bh_band="35"`, `wl_mlo_config="1 0 -1 2"`, `mlo_map="wl1"`,
+  `mlo_config="35"`, plus `wlif_utils_ax.c` MODEL_BQ16_PRO rule `"1 0 -1 2"`).
+  Channels and bandwidth stay Auto.
+- `patches/1123-ziggy-bq16pro-6ghz2-radio-off-default.patch` —
+  BQ16_PRO 6 GHz-2 radio off by default (`wl2_radio=0` in the active generic
+  defaults block).
+- `patches/1124-ziggy-bq16pro-mlo-fronthaul-off-default.patch` —
+  BQ16_PRO MLO Fronthaul for Clients off by default (`apm_mlo=0`, explicit
+  BQ16_PRO guard).
 
 Everything else is upstream Reaper v4.2.0c (`Dev-Uni` pin
 `e2316214025de8d1f63e4106dcb4b9e6a971322a`, plus its BQ16_PRO overlay and
@@ -57,4 +68,4 @@ jobs are skipped because `publish` is false and the branch is our fork.
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these four patches upstream.
+  do not report issues caused by these seven patches upstream.
