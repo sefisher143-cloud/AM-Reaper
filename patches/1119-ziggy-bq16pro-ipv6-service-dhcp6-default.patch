@@ -1,0 +1,27 @@
+From cdf04c451d007701e976267ae5f63488792dcd72 Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 20:07:52 -0600
+Subject: [PATCH 2/4] ziggy: BQ16_PRO IPv6 service defaults to Native DHCPv6
+
+Set BQ16_PRO factory ipv6_service=dhcp6 (Native DHCPv6, enabled by default). Other models keep stock disabled. ipv6_prefix_length stays 64, ipv6_dhcp_pd stays 1, IPv6 DNS 1/2/3 stay blank and ipv6_dnsenable stays 1 (auto from ISP).
+---
+ release/src/router/shared/defaults.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index d122aa8..ee32b17 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -4612,7 +4612,12 @@ struct nvram_tuple router_defaults[] = {
+ 
+ #ifdef RTCONFIG_IPV6
+ 	// IPv6 parameters
++	/* Ziggy BQ16_PRO: IPv6 Native DHCPv6 on by default; the ISP delegates the prefix. */
++#if defined(BQ16_PRO)
++	{ "ipv6_service", "dhcp6", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* disabled/ipv6pt/dhcp6/6in4/6to4/6rd/other */
++#else
+ 	{ "ipv6_service", "disabled", CKN_STR16, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* disabled/ipv6pt/dhcp6/6in4/6to4/6rd/other */
++#endif
+ 	{ "ipv6_ifdev", "ppp", CKN_STR4, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ 	{ "ipv6_prefix", "", CKN_STR39, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* The global-scope IPv6 prefix to route/advertise */
+ 	{ "ipv6_prefix_length", "64", CKN_STR3, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* The bit length of the prefix. Used by dhcp6c. For radvd */
