@@ -16,37 +16,25 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Seven small additive Ziggy patches on top of the upstream v4.5.0 series
-(upstream patches 0001–1136), scoped to the Ziggy `BQ16_PRO` units
-(`#if defined(BQ16_PRO)` in `release/src/router/shared/defaults.c` and
-`wlif_utils_ax.c`):
+Three additive Ziggy patches on top of the upstream v4.5.0 series (upstream
+patches 0001–1136). Patch IDs `1139`–`1143` are intentionally not carried on
+this branch:
 
 - `patches/1137-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
   standalone and does not auto-hunt AiMesh onboarding.
 - `patches/1138-ziggy-bq16pro-ipv6-service-dhcp6-default.patch` —
   BQ16_PRO factory IPv6 Native DHCPv6 on (`ipv6_service=dhcp6`).
-- `patches/1139-ziggy-bq16pro-ipv6-prefix-len-wan-blank-default.patch` —
-  BQ16_PRO WAN IPv6 prefix length blank (`ipv6_prefix_len_wan=""`) so the
-  ISP-delegated prefix is accepted.
-- `patches/1140-ziggy-bq16pro-captcha-off-default.patch` —
-  BQ16_PRO login CAPTCHA off by default (`captcha_enable=0`).
-- `patches/1141-ziggy-bq16pro-mlo-3band-2g-5g-6g1-defaults.patch` —
-  BQ16_PRO MLO group pre-set to 2.4 + 5 + 6 GHz-1 (`mld0_ifnames="wl1 wl0 wl3"`,
-  `mlo_bh_band="35"`, `wl_mlo_config="1 0 -1 2"`, `mlo_map="wl1"`,
-  `mlo_config="35"`, plus `wlif_utils_ax.c` MODEL_BQ16_PRO rule `"1 0 -1 2"`).
-  Channels and bandwidth stay Auto.
-- `patches/1142-ziggy-bq16pro-6ghz2-radio-off-default.patch` —
-  BQ16_PRO 6 GHz-2 radio off by default (`wl2_radio=0` in the active generic
-  defaults block).
-- `patches/1143-ziggy-bq16pro-mlo-fronthaul-off-default.patch` —
-  BQ16_PRO MLO Fronthaul for Clients off by default (`apm_mlo=0`, explicit
-  BQ16_PRO guard).
+- `patches/1144-wallguard-hagezi-github-fallback-mirror.patch` —
+  Wallguard's HaGeZi presets retry the official mirror
+  (`hagezi-mirror.dnsbunker.org`) when the primary GitHub download fails.
+  Preset IDs and bits are unchanged; all models get the fallback.
 
 Everything else is upstream Reaper v4.5.0 (`Dev-Uni` pin
 `f977ccfd62cdc4efd0e0e7c5c31f47285a6a997f`, plus its BQ16_PRO overlay and
 platform archive). The upstream v4.5.0 tag build is made on top of the 1136
-upstream patches.
+upstream patches; this branch applies 1,139 published patches (1,136 upstream +
+3 Ziggy patches, with 1144 taking the place of the omitted 1139–1143 range).
 
 ## Build
 
@@ -59,7 +47,10 @@ Dispatch `.github/workflows/public-build.yml` on this branch with:
 - `publish: false` (never publish this personal build)
 
 The branch is `Dev-Uni` so the build gets the `_BETA` channel stamp; publishing
-jobs are skipped because `publish` is false and the branch is our fork.
+jobs are skipped because `publish` is false and the branch is our fork. The
+workflow file's `EXPECTED_VERSION` pin is left untouched because the token used
+to push this fork lacks `workflow` scope; passing `version=v4.5.0` on dispatch
+resolves the assertion to `Reaper_v4.5.0`.
 
 ## Status and caveats
 
@@ -70,4 +61,4 @@ jobs are skipped because `publish` is false and the branch is our fork.
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these seven patches upstream.
+  do not report issues caused by these three patches upstream.
