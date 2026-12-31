@@ -17,24 +17,30 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 ## What is different on this branch
 
 Three additive Ziggy patches on top of the upstream v4.5.0 series (upstream
-patches 0001–1136). Patch IDs `1139`–`1143` are intentionally not carried on
-this branch:
+patches 0001–1136), keeping the published series gapless at 0001–1139:
 
 - `patches/1137-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
   standalone and does not auto-hunt AiMesh onboarding.
 - `patches/1138-ziggy-bq16pro-ipv6-service-dhcp6-default.patch` —
   BQ16_PRO factory IPv6 Native DHCPv6 on (`ipv6_service=dhcp6`).
-- `patches/1144-wallguard-hagezi-github-fallback-mirror.patch` —
+- `patches/1139-wallguard-hagezi-github-fallback-mirror.patch` —
   Wallguard's HaGeZi presets retry the official mirror
   (`hagezi-mirror.dnsbunker.org`) when the primary GitHub download fails.
-  Preset IDs and bits are unchanged; all models get the fallback.
+  Preset IDs and bits are unchanged; all models get the fallback. This is the
+  same patch content reported upstream as patch 1144 on the
+  `ziggy-hagezi-mirror-fallback` branch; it is numbered 1139 here so the fork
+  series stays gapless for CI and repo hygiene.
+
+The earlier experimental BQ16_PRO defaults patches (IPv6 prefix blank, CAPTCHA
+off, and the 1139–1143 MLO/6 GHz-2 changes) are intentionally not carried on
+this branch.
 
 Everything else is upstream Reaper v4.5.0 (`Dev-Uni` pin
 `f977ccfd62cdc4efd0e0e7c5c31f47285a6a997f`, plus its BQ16_PRO overlay and
 platform archive). The upstream v4.5.0 tag build is made on top of the 1136
 upstream patches; this branch applies 1,139 published patches (1,136 upstream +
-3 Ziggy patches, with 1144 taking the place of the omitted 1139–1143 range).
+3 Ziggy patches, numbered 0001–1139).
 
 ## Build
 
