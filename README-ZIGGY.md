@@ -16,10 +16,11 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Seven small additive Ziggy patches on top of the upstream v4.5.0 series
-(upstream patches 0001–1136), scoped to the Ziggy `BQ16_PRO` units
-(`#if defined(BQ16_PRO)` in `release/src/router/shared/defaults.c` and
-`wlif_utils_ax.c`):
+Eight small additive Ziggy patches on top of the upstream v4.5.0 series
+(upstream patches 0001–1136): patches 1137–1143 are scoped to the Ziggy
+`BQ16_PRO` units (`#if defined(BQ16_PRO)` in `release/src/router/shared/defaults.c`
+and `wlif_utils_ax.c`); patch 1144 adds a Wallguard mirror fallback that applies
+to every model:
 
 - `patches/1137-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
@@ -42,6 +43,12 @@ Seven small additive Ziggy patches on top of the upstream v4.5.0 series
 - `patches/1143-ziggy-bq16pro-mlo-fronthaul-off-default.patch` —
   BQ16_PRO MLO Fronthaul for Clients off by default (`apm_mlo=0`, explicit
   BQ16_PRO guard).
+- `patches/1144-wallguard-hagezi-github-fallback-mirror.patch` —
+  Wallguard HaGeZi presets retry the official mirror
+  (`hagezi-mirror.dnsbunker.org`) when the GitHub raw URL fails. HaGeZi's
+  GitHub account has been suspended repeatedly, leaving the built-in presets
+  with a 0-name table; preset IDs and bits are unchanged. Applies to all
+  models, not only `BQ16_PRO`.
 
 Everything else is upstream Reaper v4.5.0 (`Dev-Uni` pin
 `f977ccfd62cdc4efd0e0e7c5c31f47285a6a997f`, plus its BQ16_PRO overlay and
@@ -70,4 +77,5 @@ jobs are skipped because `publish` is false and the branch is our fork.
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these seven patches upstream.
+  do not report issues caused by these fork patches upstream (the
+  Wallguard mirror fallback in patch 1144 is offered upstream separately).
