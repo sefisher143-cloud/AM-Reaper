@@ -16,8 +16,8 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Five additive Ziggy patches on top of the upstream v4.5.1 series (upstream
-patches 0001–1152), keeping the published series gapless at 0001–1157:
+Six additive Ziggy patches on top of the upstream v4.5.1 series (upstream
+patches 0001–1152), keeping the published series gapless at 0001–1158:
 
 - `patches/1153-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
@@ -34,18 +34,21 @@ patches 0001–1152), keeping the published series gapless at 0001–1157:
   VIF (`wl3.4`, 2.4 GHz) off the air after every wireless restart, instead of
   letting `set_mssid_prelink_bss_enabled()` / `set_onboarding_vif_bss_enabled()`
   regenerate `bss_enabled=1`.
+- `patches/1158-ziggy-bq16pro-6ghz2-radio-off-default.patch` —
+  BQ16_PRO factory `wl2_radio=0`, so the 6 GHz-2 radio is off after a factory
+  reset; the later EBG15/EBG19-only `wl2_radio` entry does not apply here.
 
-All five are gated `#if defined(BQ16_PRO)`; other models keep stock behavior.
+All six are gated `#if defined(BQ16_PRO)`; other models keep stock behavior.
 The upstream v4.5.1 series already carries the Wallguard HaGeZi author-mirror /
 GitLab fallback (patch 1142), so the old Ziggy Wallguard patch is not repeated.
-The earlier experimental MLO / 6 GHz-2 defaults patches remain intentionally
-not carried on this branch.
+The earlier experimental MLO preset and MLO Fronthaul (`apm_mlo`) patches remain
+intentionally not carried on this branch.
 
 Everything else is upstream Reaper v4.5.1 (`Dev-Uni` pin
 `f831ee5d12eda0f38f38f0582ab3f398d7b6a8c8`, plus its BQ16_PRO overlay and
 platform archive). The upstream v4.5.1 tag build is made on top of the 1152
-upstream patches; this branch applies 1,157 published patches (1,152 upstream +
-5 Ziggy patches, numbered 0001–1157).
+upstream patches; this branch applies 1,158 published patches (1,152 upstream +
+6 Ziggy patches, numbered 0001–1158).
 
 ## Build
 
@@ -71,4 +74,4 @@ workflow pin matches upstream v4.5.1 (`Reaper_v4.5.1`), and passing
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these five patches upstream.
+  do not report issues caused by these six patches upstream.

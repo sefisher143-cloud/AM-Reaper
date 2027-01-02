@@ -1,0 +1,28 @@
+From 18b3a698c37a76de3daf4d62276e291f992b09a8 Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 23:22:00 -0600
+Subject: [PATCH] ziggy: BQ16_PRO 6 GHz-2 radio off by default (wl2_radio=0)
+
+Set BQ16_PRO factory wl2_radio=0 in the active generic router_defaults[] block after wl_radio; the later wl2_radio entry sits inside an EBG15/EBG19-only #if block and never applied to BQ16_PRO. Other models keep stock wl2_radio=1.
+---
+ release/src/router/shared/defaults.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index ad3f547beb..cdce22bdb8 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -256,6 +256,10 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "wl_country_rev", "", CKN_STR_DEFAULT, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Regrev Code (default obtained from driver) */
+ #endif
+ 	{ "wl_radio", "1", CKN_STR1, CKN_TYPE_VIF, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Enable (1) or disable (0) radio */
++#if defined(BQ16_PRO)
++	/* Ziggy BQ16_PRO build: 6 GHz-2 (wl2) radio off by default. */
++	{ "wl2_radio", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ 	{ "wl_closed", "0", CKN_STR1, CKN_TYPE_VIF, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* Closed (hidden) network */
+ 	{ "wl_ap_isolate", "0", CKN_STR1, CKN_TYPE_VIF, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* AP isolate mode */
+ #if defined(HND_ROUTER)
+-- 
+2.56.1
+
