@@ -1,9 +1,9 @@
 # Ziggy BQ16 Pro custom builds — unofficial fork notes
 
 This branch (`Dev-Uni`) is a **personal, unofficial, experimental build** derived
-from **Reaper v4.5.0** by **TheUnboundDeveloper** (upstream:
-`TheUnboundDeveloper/AM-Reaper`, tag `v4.5.0-beta-BQ16_PRO`, commit
-`f977ccfd62cdc4efd0e0e7c5c31f47285a6a997f`). It is not an official Reaper
+from **Reaper v4.5.1** by **TheUnboundDeveloper** (upstream:
+`TheUnboundDeveloper/AM-Reaper`, tag `v4.5.1-beta-BQ16_PRO`, commit
+`f831ee5d12eda0f38f38f0582ab3f398d7b6a8c8`). It is not an official Reaper
 release, is not endorsed by or affiliated with the Reaper maintainer, and is
 not intended to be presented as such.
 
@@ -16,31 +16,36 @@ public repository (pinned base commit + `patches/` + `overlays/`).
 
 ## What is different on this branch
 
-Three additive Ziggy patches on top of the upstream v4.5.0 series (upstream
-patches 0001–1136), keeping the published series gapless at 0001–1139:
+Five additive Ziggy patches on top of the upstream v4.5.1 series (upstream
+patches 0001–1152), keeping the published series gapless at 0001–1157:
 
-- `patches/1137-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
+- `patches/1153-ziggy-bq16pro-standalone-defaults-no-aimesh-hunt.patch` —
   BQ16_PRO factory defaults `x_Setting=1` / `w_Setting=1` so the box boots
   standalone and does not auto-hunt AiMesh onboarding.
-- `patches/1138-ziggy-bq16pro-ipv6-service-dhcp6-default.patch` —
+- `patches/1154-ziggy-bq16pro-ipv6-service-dhcp6-default.patch` —
   BQ16_PRO factory IPv6 Native DHCPv6 on (`ipv6_service=dhcp6`).
-- `patches/1139-wallguard-hagezi-github-fallback-mirror.patch` —
-  Wallguard's HaGeZi presets retry the official mirror
-  (`hagezi-mirror.dnsbunker.org`) when the primary GitHub download fails.
-  Preset IDs and bits are unchanged; all models get the fallback. This is the
-  same patch content reported upstream as patch 1144 on the
-  `ziggy-hagezi-mirror-fallback` branch; it is numbered 1139 here so the fork
-  series stays gapless for CI and repo hygiene.
+- `patches/1155-ziggy-bq16pro-blank-ipv6-wan-prefix-default.patch` —
+  BQ16_PRO factory `ipv6_prefix_len_wan=""` so the ISP-delegated prefix is
+  accepted.
+- `patches/1156-ziggy-bq16pro-captcha-off-default.patch` —
+  BQ16_PRO factory `captcha_enable=0` so a reset comes up without login CAPTCHA.
+- `patches/1157-ziggy-bq16pro-disable-hidden-aimesh-vifs.patch` —
+  BQ16_PRO keeps the hidden AiMesh prelink VIF (`wl1.5`, 6 GHz) and onboarding
+  VIF (`wl3.4`, 2.4 GHz) off the air after every wireless restart, instead of
+  letting `set_mssid_prelink_bss_enabled()` / `set_onboarding_vif_bss_enabled()`
+  regenerate `bss_enabled=1`.
 
-The earlier experimental BQ16_PRO defaults patches (IPv6 prefix blank, CAPTCHA
-off, and the 1139–1143 MLO/6 GHz-2 changes) are intentionally not carried on
-this branch.
+All five are gated `#if defined(BQ16_PRO)`; other models keep stock behavior.
+The upstream v4.5.1 series already carries the Wallguard HaGeZi author-mirror /
+GitLab fallback (patch 1142), so the old Ziggy Wallguard patch is not repeated.
+The earlier experimental MLO / 6 GHz-2 defaults patches remain intentionally
+not carried on this branch.
 
-Everything else is upstream Reaper v4.5.0 (`Dev-Uni` pin
-`f977ccfd62cdc4efd0e0e7c5c31f47285a6a997f`, plus its BQ16_PRO overlay and
-platform archive). The upstream v4.5.0 tag build is made on top of the 1136
-upstream patches; this branch applies 1,139 published patches (1,136 upstream +
-3 Ziggy patches, numbered 0001–1139).
+Everything else is upstream Reaper v4.5.1 (`Dev-Uni` pin
+`f831ee5d12eda0f38f38f0582ab3f398d7b6a8c8`, plus its BQ16_PRO overlay and
+platform archive). The upstream v4.5.1 tag build is made on top of the 1152
+upstream patches; this branch applies 1,157 published patches (1,152 upstream +
+5 Ziggy patches, numbered 0001–1157).
 
 ## Build
 
@@ -48,15 +53,14 @@ Dispatch `.github/workflows/public-build.yml` on this branch with:
 
 - `model: BQ16_PRO`
 - `variant: MCP` (or `noMCP`)
-- `version: v4.5.0` (upstream series version; the branch is `Dev-Uni`, so the
-  image is stamped `Reaper_v4.5.0_BETA`)
+- `version: v4.5.1` (upstream series version; the branch is `Dev-Uni`, so the
+  image is stamped `Reaper_v4.5.1_BETA`)
 - `publish: false` (never publish this personal build)
 
 The branch is `Dev-Uni` so the build gets the `_BETA` channel stamp; publishing
 jobs are skipped because `publish` is false and the branch is our fork. The
-workflow file's `EXPECTED_VERSION` pin is left untouched because the token used
-to push this fork lacks `workflow` scope; passing `version=v4.5.0` on dispatch
-resolves the assertion to `Reaper_v4.5.0`.
+workflow pin matches upstream v4.5.1 (`Reaper_v4.5.1`), and passing
+`version=v4.5.1` on dispatch resolves the assertion to `Reaper_v4.5.1`.
 
 ## Status and caveats
 
@@ -67,4 +71,4 @@ resolves the assertion to `Reaper_v4.5.0`.
 - Closed vendor components (Broadcom/ASUS/Trend Micro/Tuxera) are not in this
   repository and are licensed for genuine ASUS hardware only.
 - Any problem with this fork belongs to me, not the Reaper maintainer — please
-  do not report issues caused by these three patches upstream.
+  do not report issues caused by these five patches upstream.

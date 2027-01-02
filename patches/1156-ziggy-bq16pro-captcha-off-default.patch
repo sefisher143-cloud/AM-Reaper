@@ -1,0 +1,31 @@
+From 7e028a2d15677ca310ab8852dcc58f034acaf67d Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 23:15:00 -0600
+Subject: [PATCH] ziggy: BQ16_PRO login CAPTCHA off by default
+
+Set BQ16_PRO factory captcha_enable=0 so a factory reset comes up without login CAPTCHA. Other models keep stock 1.
+---
+ release/src/router/shared/defaults.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
+index 54c8e0e18b..ad3f547beb 100644
+--- a/release/src/router/shared/defaults.c
++++ b/release/src/router/shared/defaults.c
+@@ -5278,7 +5278,13 @@ struct nvram_tuple router_defaults[] = {
+ 	{ "iperf3_cli_enable", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+ #ifdef RTCONFIG_CAPTCHA
++	/* Ziggy BQ16_PRO build: login CAPTCHA off by default so a factory reset comes
++	 * up without it. Other models keep stock 1. */
++#if defined(BQ16_PRO)
++	{ "captcha_enable"   , "0",  CKN_STR1  , CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#else
+ 	{ "captcha_enable"   , "1",  CKN_STR1  , CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
++#endif
+ 	{ "httpd_captcha_list", "",  CKN_STR1024  , CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+ #endif
+ 	{ "httpd_force_lock", "",  CKN_STR1  , CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },
+-- 
+2.56.1
+

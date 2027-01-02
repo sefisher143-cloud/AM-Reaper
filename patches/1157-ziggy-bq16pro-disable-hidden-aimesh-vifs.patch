@@ -1,0 +1,36 @@
+From da2f01ec3dbce72eacffcc640f50db4713cdc179 Mon Sep 17 00:00:00 2001
+From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
+Date: Fri, 1 Jan 2027 23:16:00 -0600
+Subject: [PATCH] ziggy: BQ16_PRO keep hidden AiMesh prelink/onboarding VIFs
+ (wl1.5/wl3.4) off
+
+The BQ16 Pro firmware-enabled hidden AiMesh VIFs beacon with 32-hex SSIDs: wl1.5 is the 6 GHz prelink VIF and wl3.4 is the 2.4 GHz onboarding VIF. Both are regenerated on every wireless restart by set_mssid_prelink_bss_enabled() and set_onboarding_vif_bss_enabled().
+
+For the Ziggy standalone BQ16_PRO build (no AiMesh nodes, x_Setting=1), clear bss_enabled for those two VIFs after the helper calls and before wl%d_vifs is built, so they stay off the air across restarts. Other models are unchanged.
+---
+ release/src/router/rc/init.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/release/src/router/rc/init.c b/release/src/router/rc/init.c
+index cc68b8a89f..03f44624a4 100644
+--- a/release/src/router/rc/init.c
++++ b/release/src/router/rc/init.c
+@@ -971,6 +971,15 @@ wl_defaults(void)
+ 			set_mssid_prelink_bss_enabled(unit, subunit);
+ #endif
+ 
++#if defined(BQ16_PRO)
++			/* Ziggy BQ16_PRO build: keep the hidden AiMesh prelink VIF
++			 * (wl1.5) and onboarding VIF (wl3.4) off the air. The firmware
++			 * helpers above regenerate bss_enabled=1 on every wireless
++			 * restart, so clear it after them and before wl%d_vifs is built. */
++			if ((unit == 1 && subunit == 5) || (unit == 3 && subunit == 4))
++				nvram_set(strcat_r(prefix, "bss_enabled", tmp), "0");
++#endif
++
+ #ifdef RTCONFIG_OWE_TRANS
+ 			set_owe_transition_bss_enabled(unit, subunit);
+ #endif
+-- 
+2.56.1
+

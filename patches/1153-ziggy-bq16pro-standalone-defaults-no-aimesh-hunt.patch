@@ -1,8 +1,8 @@
-From 067e0459b5a650acd8bcc97996506564b3c52313 Mon Sep 17 00:00:00 2001
+From f903b20aefc6e4f3e901955af28beb43850259b3 Mon Sep 17 00:00:00 2001
 From: Ziggy Firmware <ziggy-firmware@users.noreply.github.com>
-Date: Mon, 28 Dec 2026 20:07:52 -0600
-Subject: [PATCH 1/7] ziggy: BQ16_PRO factory defaults x_Setting=1/w_Setting=1
- so it boots standalone and never hunts AiMesh
+Date: Fri, 1 Jan 2027 23:12:00 -0600
+Subject: [PATCH] ziggy: BQ16_PRO factory defaults x_Setting=1/w_Setting=1 so
+ it boots standalone and never hunts AiMesh
 
 Reaper/stock factory defaults x_Setting=0/w_Setting=0 make a fresh BQ16 Pro boot into AiMesh node onboarding/standby and auto-join a reachable AiMesh main. Closed no_need_obd() returns -1 once x_Setting==1, so obd/obd_eth and the onboarding VSIE probe never start; w_Setting==1 also leaves lan_wps_oob=disabled, and reaper_amesh_wps_enrollee() stays inert.
 
@@ -14,10 +14,10 @@ Only BQ16_PRO changes; other models keep stock 0/0. Trade-off: this image cannot
  1 file changed, 11 insertions(+)
 
 diff --git a/release/src/router/shared/defaults.c b/release/src/router/shared/defaults.c
-index b84f243..d122aa8 100644
+index 9f7af03937..f477953237 100644
 --- a/release/src/router/shared/defaults.c
 +++ b/release/src/router/shared/defaults.c
-@@ -4069,8 +4069,19 @@ struct nvram_tuple router_defaults[] = {
+@@ -4091,8 +4091,19 @@ struct nvram_tuple router_defaults[] = {
  	 * neutralized (httpd.c), so "/" serves the login page and the Reaper first-run
  	 * gates (state.js) own setup. First real apply restores x_Setting/w_Setting=1
  	 * (web.c auto-flip), which stops obd on a configured router. */
@@ -37,3 +37,6 @@ index b84f243..d122aa8 100644
  #endif
  	{ "r_Setting", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* is repeater set */
  	{ "p_Setting", "0", CKN_STR1, CKN_TYPE_DEFAULT, CKN_ACC_LEVEL_DEFAULT, CKN_ENC_DEFAULT, 0 },	/* is passwd set */
+-- 
+2.56.1
+
